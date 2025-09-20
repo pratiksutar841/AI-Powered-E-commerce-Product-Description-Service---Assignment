@@ -1,0 +1,52 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: AI E-commerce Product Description Service (SAM)
+
+
+Globals:
+Function:
+Timeout: 300
+
+
+Resources:
+VideoBucket:
+Type: AWS::S3::Bucket
+Properties:
+BucketName: !Sub "ai-ecommerce-videos-${AWS::AccountId}-${AWS::Region}"
+
+
+VideoProcessorFunction:
+Type: AWS::Serverless::Function
+Properties:
+FunctionName: ai-ecommerce-processor
+Handler: handler.upload_handler
+Runtime: python3.9
+MemorySize: 1024
+Policies:
+- S3CrudPolicy:
+BucketName: !Ref VideoBucket
+- Statement:
+- Effect: Allow
+Action:
+- transcribe:StartTranscriptionJob
+- transcribe:GetTranscriptionJob
+- rekognition:DetectText
+- rekognition:DetectLabels
+Resource: '*'
+Environment:
+Variables:
+BUCKET: !Ref VideoBucket
+
+
+Events:
+UploadApi:
+Type: Api
+Properties:
+Path: /upload
+Method: post
+
+
+Outputs:
+ApiUrl:
+Description: "API Gateway endpoint URL"
+Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/upload"
